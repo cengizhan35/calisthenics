@@ -1,0 +1,45 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calisthenics</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14181c"><style>
+:root{color-scheme:dark}body{font:16px system-ui,sans-serif;background:#14181c;color:#eef;margin:0;padding:12px 12px 90px}
+.k{background:#1f262d;border-radius:12px;padding:12px;margin:10px 0}button,input,select{font:inherit;color:#eef;background:#2c3640;border:0;border-radius:8px;padding:10px;margin:3px}
+button.a{background:#2f7d5b}input{width:64px}small{color:#9ab}nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1f262d}nav button{flex:1}h2{font-size:17px;margin:0}svg{width:100%}
+#t{position:fixed;top:8px;right:8px;background:#2f7d5b;padding:8px 12px;border-radius:20px;display:none}</style></head><body>
+<div id="t"></div><main id="m"></main>
+<nav><button onclick="git('bugun')">Bugün</button><button onclick="git('grafik')">İlerleme</button><button onclick="git('bilgi')">Bilim & Yedek</button></nav>
+<script src="program.js"></script><script>
+const K="calis1",$=id=>document.getElementById(id);
+let D={sev:{},kayit:[]},bozuk=false;
+try{const x=localStorage.getItem(K);if(x)D=JSON.parse(x)}catch(e){bozuk=true}
+const sakla=()=>{if(!bozuk)try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert("Kaydedilemedi")}};
+const tarih=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const sev=id=>D.sev[id]??BASLA[id]??0;
+let gun=GUN[new Date().getDay()]?new Date().getDay():0,sayfa="bugun",iv;
+function git(s){sayfa=s;ciz()}
+function sayac(sn){clearInterval(iv);const son=Date.now()+sn*1000,t=$("t");t.style.display="block";
+const f=()=>{const k=Math.ceil((son-Date.now())/1000);t.textContent=k>0?k+" sn":"Bitti";if(k<=0){clearInterval(iv);navigator.vibrate&&navigator.vibrate([300,100,300]);setTimeout(()=>t.style.display="none",3000)}};f();iv=setInterval(f,250)}
+function ekle(id){const v=+$("v_"+id).value;if(!(v>0))return;D.kayit.push({t:tarih(),id,s:sev(id),v,r:+$("r_"+id).value});sakla();ciz();sayac(H[id].dk)}
+function sil(id){for(let i=D.kayit.length-1;i>=0;i--)if(D.kayit[i].id==id&&D.kayit[i].t==tarih()){D.kayit.splice(i,1);break}sakla();ciz()}
+function sec(id,n){D.sev[id]=+n;sakla();ciz()}
+function ciz(){let h="";
+if(sayfa=="bugun"){h=`<div>${[[1,"Pzt"],[3,"Çar"],[5,"Cum"]].map(([g,a])=>`<button class="${g==gun?'a':''}" onclick="gun=${g};ciz()">${a}</button>`).join("")}</div>`;
+if(!gun)h+=`<div class="k">Bugün dinlenme günü. Yine de çalışacaksan bir gün seç.</div>`;
+else{h+=`<div class="k">Isınma (8 dk): bilek çevirme ve yüklenme, omuz çevirme, kürek şınavı, hafif squat.</div>`;
+for(const id of GUN[gun]){const m=H[id],s=sev(id),[ad,set,alt,ust]=m.b[s],bugun=D.kayit.filter(x=>x.id==id&&x.t==tarih()&&x.s==s);
+const tam=bugun.length>=set&&bugun.every(x=>x.v>=ust&&x.r<=8);
+h+=`<div class="k"><h2>${m.ad}</h2><select onchange="sec('${id}',this.value)">${m.b.map((b,i)=>`<option value="${i}" ${i==s?'selected':''}>${b[0]}</option>`).join("")}</select>
+<div>${set} set × ${alt}-${ust} ${m.s?"sn":"tekrar"} · dinlenme ${m.dk} sn</div>${m.n?`<small>${m.n}</small>`:""}
+<div>Yapılan ${bugun.length}/${set}: ${bugun.map(x=>x.v).join(", ")}</div>
+<input id="v_${id}" type="number" inputmode="numeric" value="${bugun.at(-1)?.v??alt}"> Zorluk <select id="r_${id}">${[6,7,8,9,10].map(n=>`<option ${n==8?'selected':''}>${n}</option>`).join("")}</select>
+<button class="a" onclick="ekle('${id}')">Set ekle</button><button onclick="sil('${id}')">Geri al</button>${m.s?`<button onclick="sayac(+$('v_${id}').value)">Süre tut</button>`:""}
+${tam&&s<m.b.length-1?`<button class="a" onclick="sec('${id}',${s+1})">Üst basamağa geç</button>`:""}</div>`}}}
+else if(sayfa=="grafik"){for(const id in H){const g={};D.kayit.filter(x=>x.id==id&&x.s==sev(id)).forEach(x=>g[x.t]=Math.max(g[x.t]||0,x.v));const a=Object.values(g).slice(-20);if(!a.length)continue;const mx=Math.max(...a);
+h+=`<div class="k"><h2>${H[id].ad}</h2><small>${H[id].b[sev(id)][0]} · günün en iyi seti · en yüksek ${mx}</small><svg viewBox="0 0 200 60">${a.map((v,i)=>`<rect x="${i*10}" y="${60-v/mx*56}" width="7" height="${v/mx*56}" fill="#4cc38a"/>`).join("")}</svg></div>`}
+h=h||`<div class="k">Henüz kayıt yok.</div>`}
+else h=`<div class="k"><h2>Programın mantığı</h2><p>Haftada 3 gün tüm vücut: her büyük kas grubu en az 2 kez çalışır. Kas gelişimi için hedef haftada kas grubu başına yaklaşık 10 set (ACSM 2026).</p><p>Zorluk 1-10: 8 = 2 tekrar daha yapabilirdin. Tükenişe gitmek şart değil.</p><p>Tüm setlerde üst sınıra ulaşınca (zorluk en çok 8) üst basamağa geç. Beceriler günün başında, dinçken yapılır.</p><p>5-6 haftada bir veya yorgunluk biriktiyse setleri yarıya indir. Bu bir pratik kural; kanıtı güçlü değil.</p><p>Eklem ağrısı olursa hareketi bırak.</p></div>
+<div class="k"><button onclick="yedek()">Yedek al</button><p><small>Geri yükle:</small> <input type="file" accept=".json" onchange="yukle(this)" style="width:auto"></p></div>`;
+$("m").innerHTML=(bozuk?'<div class="k">Kayıt okunamadı; üzerine yazılmayacak.</div>':"")+h}
+function yedek(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="calisthenics-yedek-"+tarih()+".json";a.click()}
+async function yukle(e){try{const x=JSON.parse(await e.files[0].text());if(!Array.isArray(x.kayit)||!x.sev)throw 0;if(!confirm("Mevcut kayıtların yerine yedek yüklensin mi?"))return;D=x;bozuk=false;sakla();ciz()}catch(_){alert("Geçersiz yedek dosyası")}}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ciz();
+</script></body></html>
